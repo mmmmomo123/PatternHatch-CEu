@@ -18,3 +18,15 @@ metaitem.patternhatch.pattern_hatch.tooltip.10=
 metaitem.patternhatch.pattern_hatch.tooltip.11=
 metaitem.patternhatch.pattern_hatch.tooltip.12=
 metaitem.patternhatch.pattern_hatch.tooltip.13=
+
+# GUI（0.1.50 新增）
+patternhatch.gui.slot=槽 %s
+patternhatch.gui.state.running=状态：运行中
+patternhatch.gui.state.idle=状态：空闲
+patternhatch.gui.status.title=状态
+patternhatch.gui.status.running=运行中：槽 %s
+patternhatch.gui.status.idle=空闲
+patternhatch.gui.status.cached=有缓存槽位：%s
+patternhatch.gui.status.stall=等待材料（%s 个槽有缓存）
+patternhatch.gui.status.empty=尚未缓存任何材料
+patternhatch.top.stalled=等待材料

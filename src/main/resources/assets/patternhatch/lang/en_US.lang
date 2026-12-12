@@ -18,3 +18,15 @@ metaitem.patternhatch.pattern_hatch.tooltip.10=
 metaitem.patternhatch.pattern_hatch.tooltip.11=
 metaitem.patternhatch.pattern_hatch.tooltip.12=
 metaitem.patternhatch.pattern_hatch.tooltip.13=
+
+# GUI (added in 0.1.50)
+patternhatch.gui.slot=Slot %s
+patternhatch.gui.state.running=Status: RUNNING
+patternhatch.gui.state.idle=Status: idle
+patternhatch.gui.status.title=STATUS
+patternhatch.gui.status.running=Running: slot %s
+patternhatch.gui.status.idle=Idle
+patternhatch.gui.status.cached=Cached slots: %s
+patternhatch.gui.status.stall=Waiting for input (%s slots cached)
+patternhatch.gui.status.empty=No pattern cached
+patternhatch.top.stalled=Waiting for materials

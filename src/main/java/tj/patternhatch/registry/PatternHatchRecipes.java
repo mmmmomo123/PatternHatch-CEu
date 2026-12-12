@@ -31,8 +31,14 @@ public final class PatternHatchRecipes {
         config.load();
         PatternHatchDebug.enabled = config.getBoolean("enabled", "debug", false,
                 "Print [PatternHatch] debug logs to the console (default off)");
-        PatternMachineLogic.TJ_PARALLEL_ENABLED = config.getBoolean("enabled", "tjParallel", true,
-                "Enable pattern-hatch support for TJ parallel machines (default on)");
+        // 官方 GTCEu 没有 TJ 平行机，该分支永远不生效；不再生成容易误导玩家的配置项。
+        PatternMachineLogic.TJ_PARALLEL_ENABLED = false;
+        PatternMachineLogic.IDLE_RETURN_TICKS = config.getInt("idleReturnSeconds", "behavior", 5, 1, 300,
+                "Return cached materials to the ME network after this many seconds of inactivity");
+        PatternMachineLogic.IDLE_RETURN_TICKS *= 20;
+        PatternMachineLogic.HOLD_TICKS_DEFAULT = config.getInt("holdSeconds", "behavior", 5, 1, 300,
+                "How many seconds the active slot stays locked while waiting for the ME network to push more items");
+        PatternMachineLogic.HOLD_TICKS_DEFAULT *= 20;
         boolean enabled = config.getBoolean("enabled", "recipe", true,
                 "Register the assembler recipe for the Pattern Hatch");
         int outputCount = config.getInt("outputCount", "recipe", 2, 1, 64,

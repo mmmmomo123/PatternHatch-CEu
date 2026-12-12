@@ -1,6 +1,8 @@
 package tj.patternhatch;
 
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import tj.patternhatch.registry.PatternHatchMetaTileEntities;
@@ -21,7 +23,7 @@ public class TJPatternHatchMod implements ILateMixinLoader {
 
     public static final String MODID = "patternhatch";
     public static final String NAME = "Pattern Hatch";
-    public static final String VERSION = "0.1.49";
+    public static final String VERSION = "0.1.50";
 
     @Mod.Instance(MODID)
     public static TJPatternHatchMod instance;
@@ -34,6 +36,12 @@ public class TJPatternHatchMod implements ILateMixinLoader {
         PatternHatchMetaTileEntities.init();
     }
 
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        if (Loader.isModLoaded("theoneprobe")) {
+            tj.patternhatch.compat.TopCompat.register();
+        }
+    }
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         if (configDir != null) {

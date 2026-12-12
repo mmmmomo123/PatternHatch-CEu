@@ -62,9 +62,9 @@ public final class PatternMachineLogic {
     private static final IItemHandlerModifiable EMPTY_ITEMS = new ItemStackHandler(0);
     private static final IMultipleTankHandler EMPTY_FLUIDS = new FluidTankList(false, new IFluidTank[0]);
     /** 空闲超过该 tick 数且缓存有残余时，自动弹回 AE（5 秒）。 */
-    private static final int IDLE_RETURN_TICKS = 100;
+    public static int IDLE_RETURN_TICKS = 100;
     /** 活动槽保持锁时长（5 秒）：期间机器只等 AE 推料，不回退到普通输入。 */
-    private static final int HOLD_TICKS_DEFAULT = 100;
+    public static int HOLD_TICKS_DEFAULT = 100;
     /** TJ 平行机样板仓支持开关（config: tjParallel.enabled），默认开启。 */
     public static boolean TJ_PARALLEL_ENABLED = true;
     /** 反射方法缓存：避免每 tick 每台机器重复 getMethod。 */
@@ -552,6 +552,34 @@ public final class PatternMachineLogic {
             }
         }
         return result;
+    }
+    // ---------- GUI 查询接口 ----------
+
+    /** GUI 用：取该样板仓当前的活动槽下标（-1 表示没有）。 */
+    public static int getActiveSlotIndex(IPatternHatch hatch) {
+        if (hatch == null) {
+            return -1;
+        }
+        for (ActiveSlot slot : ACTIVE.values()) {
+            if (slot.hatch == hatch) {
+                return slot.slotIndex;
+            }
+        }
+        return -1;
+    }
+
+    /** GUI 用：统计有缓存的样板槽数量。 */
+    public static int countCachedSlots(IPatternHatch hatch) {
+        if (hatch == null) {
+            return 0;
+        }
+        int count = 0;
+        for (PatternSlotEntry entry : hatch.getPatternSlots()) {
+            if (!isSlotEmpty(hatch, entry.getSlotIndex())) {
+                count++;
+            }
+        }
+        return count;
     }
     private static IItemHandlerModifiable buildItemView(IPatternHatch hatch, int slotIndex) {
         List<IItemHandler> handlers = new ArrayList<>();

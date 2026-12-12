@@ -6,6 +6,7 @@ import gregtech.api.util.Position;
 import gregtech.api.util.Size;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
@@ -148,6 +149,22 @@ public class SyncedTextWidget extends Widget {
                 int count = Integer.parseInt(parts[4]);
                 return parts[1] + ": " + new ItemStack(item, count, damage).getDisplayName()
                         + " x" + count;
+            }
+        } else if (parts.length >= 2 && parts[0].equals("S")) {
+            if ("RUN".equals(parts[1]) && parts.length >= 3) {
+                return I18n.format("patternhatch.gui.status.running", parts[2]);
+            }
+            if ("IDLE".equals(parts[1])) {
+                return I18n.format("patternhatch.gui.status.idle");
+            }
+            if ("CACHED".equals(parts[1]) && parts.length >= 3) {
+                return I18n.format("patternhatch.gui.status.cached", parts[2]);
+            }
+            if ("STALL".equals(parts[1]) && parts.length >= 3) {
+                return I18n.format("patternhatch.gui.status.stall", parts[2]);
+            }
+            if ("EMPTY".equals(parts[1])) {
+                return I18n.format("patternhatch.gui.status.empty");
             }
         } else if (parts.length >= 4 && parts[0].equals("F")) {
             Fluid fluid = FluidRegistry.getFluid(parts[2]);

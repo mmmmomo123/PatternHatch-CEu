@@ -1,5 +1,25 @@
 # 更新日志
 
+## [0.1.50] - 2026-12-12
+
+### 界面重做
+- 新增自绘背景 ``textures/gui/hatch_bg.png``（280×236），替换被拉伸的 ``GuiTextures.BACKGROUND``
+- 样板网格外框改为深色系（``0xFF5C6074 / 0xFF464A5C / 0xFF2C2C38``），与背景统一
+- 右下新增**状态面板**：当前运行槽位 / 有缓存槽位数 / 等待材料提示
+- 缓存列表由 24 行改为 13 行，不再溢出到玩家背包区域
+
+### 样板槽可视化
+- 当前活动槽显示**金色边框**
+- 悬停样板槽显示「槽 N + 运行中/空闲」tooltip（手动绘制，不依赖 GT 的 ``drawHoveringText``）
+
+### The One Probe 支持
+- 新增 ``compat/PatternHatchProbeProvider``，悬停样板仓直接显示运行状态与缓存槽位数
+- 通过 ``@Optional.Method(modid = "theoneprobe")`` 隔离，未装探针零影响
+
+### 优化 / 修复
+- ``buildCacheSummaryText`` 加节流（10 tick 一次），不再每 tick 扫描 36 槽 × 9 格并拼接字符串
+- 移除误导性的 ``tjParallel.enabled`` 配置项；``TJ_PARALLEL_ENABLED`` 在官方 GT 上恒为 false
+- 新增 ``behavior.idleReturnSeconds`` / ``behavior.holdSeconds``，替代写死的 5 秒
 ## [0.1.49] - 2026-12-12
 
 ### 恢复虚拟电路槽

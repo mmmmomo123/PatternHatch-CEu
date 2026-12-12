@@ -76,6 +76,7 @@ import net.minecraftforge.items.ItemStackHandler;
 import tj.patternhatch.api.IPatternHatch;
 import tj.patternhatch.api.PatternHatchAbilities;
 import tj.patternhatch.gui.PatternSlotWidget;
+import tj.patternhatch.machine.PatternMachineLogic;
 import tj.patternhatch.gui.SyncedTextWidget;
 import tj.patternhatch.pattern.PatternCacheInventory;
 import tj.patternhatch.pattern.PatternSlotEntry;
@@ -137,6 +138,9 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
     };
     private final PatternSlotEntry[] patternSlots = new PatternSlotEntry[PATTERN_SLOTS];
     private final ItemStackHandler catalystInventory = new ItemStackHandler(CATALYST_SLOTS);
+    /** 缓存摘要节流：避免每 tick 都扫描 36 槽 x 9 格并拼接字符串。 */
+    private int cacheSummaryCooldown = 0;
+    private String cachedCacheSummary = "";
     /** 电路槽 0：虚拟电路（官方幽灵电路处理器，1 槽，不需要放实体物品）。 */
     private final GhostCircuitItemStackHandler ghostCircuit = new GhostCircuitItemStackHandler(this);
     /** 电路槽 1：实体电路（可选，手动放置）。 */
@@ -676,13 +680,17 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
 
     @Override
     protected ModularUI createUI(EntityPlayer entityPlayer) {
-        ModularUI.Builder builder = ModularUI.builder(GuiTextures.BACKGROUND, 280, 236);
+        ModularUI.Builder builder = ModularUI.builder(
+                gregtech.api.gui.resources.TextureArea.fullImage("textures/gui/hatch_bg.png"), 280, 236);
+        tj.patternhatch.gui.HatchSlotState slotState = new tj.patternhatch.gui.HatchSlotState();
+        builder.widget(new tj.patternhatch.gui.HatchStateWidget(0, 0, slotState,
+                () -> PatternMachineLogic.getActiveSlotIndex(this)));
         builder.widget(new tj.patternhatch.gui.ShadowLabelWidget(8, 5, "container.patternhatch.pattern_hatch", -1));
         gregtech.api.gui.resources.TextureArea line =
                 gregtech.api.gui.resources.TextureArea.fullImage("textures/gui/line.png");
-        builder.widget(new tj.patternhatch.gui.FilledRectWidget(7, 13, 163, 77, 0xFFFFFFFF));
-        builder.widget(new tj.patternhatch.gui.FilledRectWidget(8, 14, 161, 75, 0xFF8A90A0));
-        builder.widget(new tj.patternhatch.gui.FilledRectWidget(9, 15, 159, 73, 0xFF3D3D47));
+        builder.widget(new tj.patternhatch.gui.FilledRectWidget(7, 13, 163, 77, 0xFF5C6074));
+        builder.widget(new tj.patternhatch.gui.FilledRectWidget(8, 14, 161, 75, 0xFF464A5C));
+        builder.widget(new tj.patternhatch.gui.FilledRectWidget(9, 15, 159, 73, 0xFF2C2C38));
         for (int row = 1; row < 4; row++) {
             builder.image(8, 15 + row * 18, 160, 1, line);
         }
@@ -691,7 +699,7 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         }
         for (int row = 0; row < 4; row++) {
             for (int col = 0; col < 9; col++) {
-                builder.widget(new PatternSlotWidget(patternInventory, row * 9 + col, 8 + col * 18, 16 + row * 18));
+                builder.widget(new PatternSlotWidget(patternInventory, row * 9 + col, 8 + col * 18, 16 + row * 18, slotState));
             }
         }
         builder.widget(new tj.patternhatch.gui.ShadowLabelWidget(8, 90, "container.patternhatch.catalysts", 0xFFFFFFFF));
@@ -713,7 +721,9 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         builder.widget(circuitSlot1);
 
         // Right-hand column showing the full cache summary (items + fluids), synced from the server.
-        builder.widget(new SyncedTextWidget(178, 16, 96, 24, this::buildCacheSummaryText));
+        builder.widget(new SyncedTextWidget(176, 20, 96, 13, this::buildCacheSummaryText));
+        builder.widget(new tj.patternhatch.gui.ShadowLabelWidget(176, 160, "patternhatch.gui.status.title", 0xFF9696AC));
+        builder.widget(new SyncedTextWidget(176, 172, 96, 6, this::buildStatusText));
         // "弹回AE"按钮：放在两个电路槽右边
         builder.widget(new ClickButtonWidget(46, 132, 68, 14,
                 "widget.patternhatch.return_to_ae", data -> returnCacheToAE()));
@@ -875,7 +885,36 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         }
     }
 
+    /** 供右侧状态栏显示的结构化文本（服务端生成，客户端本地化）。 */
+    private String buildStatusText() {
+        int cached = PatternMachineLogic.countCachedSlots(this);
+        if (cached == 0) {
+            return "S|EMPTY";
+        }
+        int active = PatternMachineLogic.getActiveSlotIndex(this);
+        StringBuilder sb = new StringBuilder();
+        if (active >= 0) {
+            sb.append("S|RUN|").append(active + 1);
+        } else {
+            // 有缓存但没有任何槽能跑，多半是缺料
+            sb.append("S|STALL|").append(cached);
+        }
+        sb.append("`n").append("S|CACHED|").append(cached);
+        return sb.toString();
+    }
+
     private String buildCacheSummaryText() {
+        if (cacheSummaryCooldown > 0) {
+            cacheSummaryCooldown--;
+            return cachedCacheSummary;
+        }
+        cacheSummaryCooldown = 10;
+        cachedCacheSummary = buildCacheSummaryNow();
+        return cachedCacheSummary;
+    }
+
+    /** 真正扫描缓存并生成结构化条目（仅供 buildCacheSummaryText 节流调用）。 */
+    private String buildCacheSummaryNow() {
         StringBuilder sb = new StringBuilder();
         for (PatternSlotEntry entry : patternSlots) {
             for (int s = 0; s < entry.getItemCache().getSlots(); s++) {
