@@ -76,8 +76,9 @@ public class PatternSlotWidget extends SlotWidget {
                 : "patternhatch.gui.state.idle");
         int w = Math.max(font.getStringWidth(line1), font.getStringWidth(line2)) + 6;
         int h = 2 * 10 + 2;
-        int tx = mouseX + 10;
-        int ty = mouseY - 4;
+        // 靠右/靠上的槽会把 tooltip 顶出 GUI，钳制到 280x236 内
+        int tx = Math.min(mouseX + 10, 280 - w - 2);
+        int ty = Math.max(2, mouseY - 4);
         net.minecraft.client.gui.Gui.drawRect(tx - 2, ty - 3, tx + w, ty + h - 3, 0xF0100010);
         font.drawStringWithShadow(line1, tx, ty, 0xFFFFFFFF);
         font.drawStringWithShadow(line2, tx, ty + 10,

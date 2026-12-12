@@ -669,6 +669,9 @@ public final class PatternMachineLogic {
         if (state[0] != progress) {
             state[0] = progress;
             state[1] = 0;
+        } else if (workable.getMaxProgress() <= 0 && workable.isActive()) {
+            // 瞬时配方（maxProgress = 0）进度根本不起伏，只能靠 isActive 判定
+            state[1] = 0;
         } else if (state[1] < RUNNING_GRACE_TICKS) {
             state[1]++;
         }

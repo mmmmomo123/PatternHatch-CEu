@@ -140,6 +140,8 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
     private final ItemStackHandler catalystInventory = new ItemStackHandler(CATALYST_SLOTS);
     /** 缓存摘要节流：避免每 tick 都扫描 36 槽 x 9 格并拼接字符串。 */
     private int cacheSummaryCooldown = 0;
+    private int statusCooldown = 0;
+    private String cachedStatus = "";
     private String cachedCacheSummary = "";
     /** 电路槽 0：虚拟电路（官方幽灵电路处理器，1 槽，不需要放实体物品）。 */
     private final GhostCircuitItemStackHandler ghostCircuit = new GhostCircuitItemStackHandler(this);
@@ -895,6 +897,17 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
 
     /** 供右侧状态栏显示的结构化文本（服务端生成，客户端本地化）。 */
     private String buildStatusText() {
+        // 节流：状态栏每 tick 都被 SyncedTextWidget 拉取，36 槽全量扫描没必要那么频繁
+        if (statusCooldown > 0) {
+            statusCooldown--;
+            return cachedStatus;
+        }
+        statusCooldown = 5;
+        cachedStatus = buildStatusTextNow();
+        return cachedStatus;
+    }
+
+    private String buildStatusTextNow() {
         int cached = PatternMachineLogic.countCachedSlots(this);
         if (cached == 0) {
             return "S|EMPTY";
@@ -1026,7 +1039,6 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         for (int i = 0; i < circuitInventory.getSlots(); i++) {
             addDrops(drops, circuitInventory.getStackInSlot(i));
         }
-        addDrops(drops, ghostCircuit.getStackInSlot(0));
         for (PatternSlotEntry entry : patternSlots) {
             for (int i = 0; i < entry.getItemCache().getSlots(); i++) {
                 addDrops(drops, entry.getItemCache().getStackInSlot(i));
