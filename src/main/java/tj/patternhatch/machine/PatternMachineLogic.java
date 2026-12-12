@@ -73,12 +73,17 @@ public final class PatternMachineLogic {
     private static final Map<Class<?>, Map<String, Field>> TJ_FIELD_CACHE = new HashMap<>();
     /** 每台 TJ 平行机的活动槽状态。 */
     private static final Map<MultiblockControllerBase, TJState> TJ_STATE = new IdentityHashMap<>();
+    /** GUI 用：记录每台机器上一次的进度值，用来判断它是不是真的在干活。 */
+    private static final Map<MultiblockControllerBase, int[]> PROGRESS = new IdentityHashMap<>();
+    /** 进度连续这么多 tick 没变化就认为机器停了（GUI 高亮随之消失）。 */
+    private static final int RUNNING_GRACE_TICKS = 20;
 
     private PatternMachineLogic() {
     }
 
     /** 每 tick 由 Mixin 调用：空闲时选择下一个可执行槽位（GTCEu 系 + TJ 平行机双支持）。 */
     public static void onTick(MultiblockControllerBase controller) {
+        updateProgress(controller);
         if (controller instanceof RecipeMapMultiblockController) {
             onTickGTCEu((RecipeMapMultiblockController) controller);
         } else {
@@ -92,6 +97,7 @@ public final class PatternMachineLogic {
         List<IPatternHatch> hatches = getHatches(rc);
         if (hatches.isEmpty()) {
             ACTIVE.remove(controller);
+            PROGRESS.remove(controller);
             return;
         }
         MultiblockRecipeLogic workable = ((IPatternHatchMachineAccess) rc).patternhatch$getWorkable();
@@ -560,12 +566,47 @@ public final class PatternMachineLogic {
         if (hatch == null) {
             return -1;
         }
-        for (ActiveSlot slot : ACTIVE.values()) {
-            if (slot.hatch == hatch) {
+        for (Map.Entry<MultiblockControllerBase, ActiveSlot> entry : ACTIVE.entrySet()) {
+            ActiveSlot slot = entry.getValue();
+            if (slot.hatch == hatch && isControllerRunning(entry.getKey())) {
                 return slot.slotIndex;
             }
         }
         return -1;
+    }
+
+    /** 每 tick 记录机器进度：进度停了就说明它没在跑（配方做完 / 等输出 / 缺料）。 */
+    private static void updateProgress(MultiblockControllerBase controller) {
+        if (!(controller instanceof RecipeMapMultiblockController)) {
+            return;
+        }
+        MultiblockRecipeLogic workable =
+                ((IPatternHatchMachineAccess) controller).patternhatch$getWorkable();
+        if (workable == null) {
+            PROGRESS.remove(controller);
+            return;
+        }
+        int progress = workable.getProgress();
+        int[] state = PROGRESS.get(controller);
+        if (state == null) {
+            PROGRESS.put(controller, new int[]{progress, 0});
+            return;
+        }
+        if (state[0] != progress) {
+            state[0] = progress;
+            state[1] = 0;
+        } else if (state[1] < RUNNING_GRACE_TICKS) {
+            state[1]++;
+        }
+    }
+
+    /** 机器是否真的在处理配方（进度在最近 1 秒内推进过）。 */
+    private static boolean isControllerRunning(MultiblockControllerBase controller) {
+        if (controller instanceof RecipeMapMultiblockController) {
+            int[] state = PROGRESS.get(controller);
+            return state != null && state[1] < RUNNING_GRACE_TICKS;
+        }
+        return isTJActive(controller);
     }
 
     /** GUI 用：统计有缓存的样板槽数量。 */

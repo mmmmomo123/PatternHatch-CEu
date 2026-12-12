@@ -1,5 +1,16 @@
 # 更新日志
 
+## [0.1.52] - 2026-12-12
+
+### 修复：配方跑完后槽位仍显示「运行中」
+- 原因：``getActiveSlotIndex()`` 只要槽位还在 ``ACTIVE`` 表里就返回它。
+  而 ``ACTIVE`` 在机器 idle 的 hold 期（默认 5 秒）内会保留，某些早退分支（如
+  ``workable.isActive()`` 为真、机器停用）下更是一直不清理，于是 GUI 金色边框和
+  tooltip 一直停在「运行中」。
+- 改为按**进度推进**判定是否真的在跑：新增 ``updateProgress()``，每 tick 记录
+  ``workable.getProgress()``，连续 ``RUNNING_GRACE_TICKS``（20 tick = 1 秒）不变化
+  即视为已停止，高亮与状态面板随之消失。
+- 机器无样板仓时同步清理 ``PROGRESS`` 表，避免 IdentityHashMap 长期累积。
 ## [0.1.51] - 2026-12-12
 
 ### 严重修复：启动崩溃
