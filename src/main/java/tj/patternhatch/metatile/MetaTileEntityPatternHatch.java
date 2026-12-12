@@ -438,10 +438,19 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
             if (input.getItem() instanceof ItemFluidPacket) {
                 Object unpacked = FakeItemRegister.getStack(input);
                 if (unpacked instanceof FluidStack) {
-                    entry.getFluidCache().fill((FluidStack) unpacked, true);
+                    FluidStack toFill = (FluidStack) unpacked;
+                    int filled = entry.getFluidCache().fill(toFill, true);
+                    if (filled < toFill.amount) {
+                        // 9 个缓存罐都被其它流体占满了：拒绝本次投递，让 AE 稍后重试。
+                        // 绝不能静默丢料 —— 静默丢料会让合成 CPU 永远停在「合成中」
+                        // （它以为输入已交付，却永远等不到产物回流）。
+                        PatternHatchDebug.log("[PatternHatch] pushPattern fluid cache full, rejected slot=" + slotIndex
+                                + " fluid=" + toFill.getFluid().getName() + " want=" + toFill.amount + " got=" + filled);
+                        return false;
+                    }
                     fluidFilledFromInv = true;
-                    PatternHatchDebug.log("[PatternHatch] pushPattern fluid=" + ((FluidStack) unpacked).getFluid().getName()
-                            + " x" + ((FluidStack) unpacked).amount);
+                    PatternHatchDebug.log("[PatternHatch] pushPattern fluid=" + toFill.getFluid().getName()
+                            + " x" + toFill.amount);
                 }
             } else {
                 PatternHatchDebug.log("[PatternHatch] pushPattern item=" + input.getItem().getRegistryName() + " x" + input.getCount());
@@ -454,6 +463,7 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
             }
         }
         // Fallback: unpack fluid packets directly from the pattern details.
+        boolean fluidRejected = false;
         try {
             // 从 crafting 库存已经解包过流体时，不再从 pattern 详情重复填充，
             // 否则每次 push 流体都会双份入缓存（10 批推 2880mB 而非 1440mB）。
@@ -463,17 +473,22 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
                         continue;
                     }
                     Object unpacked = FakeItemRegister.getStack(fluidInput);
+                    FluidStack fs = null;
                     if (unpacked instanceof FluidStack) {
-                        entry.getFluidCache().fill((FluidStack) unpacked, true);
+                        fs = (FluidStack) unpacked;
                     } else if (unpacked instanceof appeng.api.storage.data.IAEFluidStack) {
-                        FluidStack fs = ((appeng.api.storage.data.IAEFluidStack) unpacked).getFluidStack();
-                        if (fs != null) {
-                            entry.getFluidCache().fill(fs, true);
-                        }
+                        fs = ((appeng.api.storage.data.IAEFluidStack) unpacked).getFluidStack();
+                    }
+                    if (fs != null && entry.getFluidCache().fill(fs, true) < fs.amount) {
+                        fluidRejected = true;
                     }
                 }
             }
         } catch (Exception ignored) {
+        }
+        if (fluidRejected) {
+            PatternHatchDebug.log("[PatternHatch] pushPattern fluid cache full (fallback), rejected slot=" + slotIndex);
+            return false;
         }
         markDirty();
         int total = 0;
