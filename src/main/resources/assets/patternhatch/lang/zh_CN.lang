@@ -30,3 +30,4 @@ patternhatch.gui.status.cached=有缓存槽位：%s
 patternhatch.gui.status.stall=等待材料（%s 个槽有缓存）
 patternhatch.gui.status.empty=尚未缓存任何材料
 patternhatch.top.stalled=等待材料
+patternhatch.gui.status.idleCached=待机（%s 个槽有缓存）

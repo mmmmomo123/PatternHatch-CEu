@@ -77,17 +77,75 @@ public final class PatternMachineLogic {
     private static final Map<MultiblockControllerBase, int[]> PROGRESS = new IdentityHashMap<>();
     /** 进度连续这么多 tick 没变化就认为机器停了（GUI 高亮随之消失）。 */
     private static final int RUNNING_GRACE_TICKS = 20;
+    /** 样板仓收集缓存：避免每 tick 对每台多方块都遍历一次部件列表并新建 List。 */
+    private static final Map<MultiblockControllerBase, List<IPatternHatch>> HATCH_CACHE = new IdentityHashMap<>();
+    private static final Map<MultiblockControllerBase, Integer> HATCH_CACHE_TTL = new IdentityHashMap<>();
+    private static final int HATCH_CACHE_TICKS = 20;
+    private static final int HATCH_CACHE_TICKS_EMPTY = 40;
+    /** 周期性清理已失效机器（被拆掉后不会再收到 onTick）。 */
+    private static int sweepCounter = 0;
 
     private PatternMachineLogic() {
     }
 
     /** 每 tick 由 Mixin 调用：空闲时选择下一个可执行槽位（GTCEu 系 + TJ 平行机双支持）。 */
     public static void onTick(MultiblockControllerBase controller) {
+        if (controller == null) {
+            return;
+        }
+        if (!controller.isStructureFormed()) {
+            // 未成型：结构里的部件不可信，顺手把状态清掉
+            forget(controller);
+            return;
+        }
+        maybeSweepDeadControllers();
         updateProgress(controller);
         if (controller instanceof RecipeMapMultiblockController) {
             onTickGTCEu((RecipeMapMultiblockController) controller);
         } else {
             onTickTJ(controller);
+        }
+    }
+
+    /** 机器被拆除 / 结构失效时清理所有静态状态，避免 IdentityHashMap 持有 TileEntity 造成泄漏。 */
+    public static void forget(MultiblockControllerBase controller) {
+        if (controller == null) {
+            return;
+        }
+        ACTIVE.remove(controller);
+        PROGRESS.remove(controller);
+        IDLE_TICKS.remove(controller);
+        HOLD_TICKS.remove(controller);
+        TJ_STATE.remove(controller);
+        HATCH_CACHE.remove(controller);
+        HATCH_CACHE_TTL.remove(controller);
+    }
+
+    /** 每 200 tick 扫一次，清掉已经失效的机器条目。 */
+    private static void maybeSweepDeadControllers() {
+        if (++sweepCounter < 200) {
+            return;
+        }
+        sweepCounter = 0;
+        sweepDead(ACTIVE);
+        sweepDead(PROGRESS);
+        sweepDead(IDLE_TICKS);
+        sweepDead(HOLD_TICKS);
+        sweepDead(TJ_STATE);
+        sweepDead(HATCH_CACHE);
+        sweepDead(HATCH_CACHE_TTL);
+    }
+
+    private static void sweepDead(Map<MultiblockControllerBase, ?> map) {
+        if (map.isEmpty()) {
+            return;
+        }
+        java.util.Iterator<MultiblockControllerBase> it = map.keySet().iterator();
+        while (it.hasNext()) {
+            MultiblockControllerBase controller = it.next();
+            if (controller == null || !controller.isValid()) {
+                it.remove();
+            }
         }
     }
 
@@ -548,15 +606,24 @@ public final class PatternMachineLogic {
      * 因此改为遍历结构中的部件、按类型筛选。
      */
     private static List<IPatternHatch> getHatches(MultiblockControllerBase controller) {
-        List<IPatternHatch> result = new ArrayList<>();
         if (controller == null) {
-            return result;
+            return java.util.Collections.emptyList();
         }
+        List<IPatternHatch> cached = HATCH_CACHE.get(controller);
+        Integer ttl = HATCH_CACHE_TTL.get(controller);
+        if (cached != null && ttl != null && ttl > 0) {
+            HATCH_CACHE_TTL.put(controller, ttl - 1);
+            return cached;
+        }
+        List<IPatternHatch> result = new ArrayList<>();
         for (IMultiblockPart part : controller.getMultiblockParts()) {
             if (part instanceof IPatternHatch) {
                 result.add((IPatternHatch) part);
             }
         }
+        HATCH_CACHE.put(controller, result);
+        // 没有样板仓的机器（占绝大多数）放宽刷新间隔，减少遍历开销
+        HATCH_CACHE_TTL.put(controller, result.isEmpty() ? HATCH_CACHE_TICKS_EMPTY : HATCH_CACHE_TICKS);
         return result;
     }
     // ---------- GUI 查询接口 ----------

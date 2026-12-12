@@ -729,7 +729,11 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
                 "widget.patternhatch.return_to_ae", data -> returnCacheToAE()));
         // 3 个流体催化剂罐：弹回AE按钮右侧，可用流体容器点击灌入/抽出，也可接流体管道
         for (int i = 0; i < FLUID_CATALYST_TANKS; i++) {
-            TankWidget tankWidget = new TankWidget(fluidCatalystTanks[i], 118 + i * 18, 132, 18, 18)
+            int tankX = 118 + i * 18;
+            // 给流体罐补一圈边框，和左边的槽位/按钮统一风格
+            builder.widget(new tj.patternhatch.gui.FilledRectWidget(tankX - 1, 131, 20, 20, 0xFF5C6074));
+            builder.widget(new tj.patternhatch.gui.FilledRectWidget(tankX, 132, 18, 18, 0xFF2C2C38));
+            TankWidget tankWidget = new TankWidget(fluidCatalystTanks[i], tankX, 132, 18, 18)
                     .setContainerClicking(true, true)
                     .setBackgroundTexture(GuiTextures.FLUID_SLOT);
             builder.widget(tankWidget);
@@ -896,8 +900,8 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         if (active >= 0) {
             sb.append("S|RUN|").append(active + 1);
         } else {
-            // 有缓存但没有任何槽能跑，多半是缺料
-            sb.append("S|STALL|").append(cached);
+            // 待机：可能是等 AE 推料、输出仓满、缺电或红石停用，不武断判定成缺料
+            sb.append("S|IDLE_HAS|").append(cached);
         }
         sb.append("`n").append("S|CACHED|").append(cached);
         return sb.toString();
@@ -978,6 +982,13 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         }
         if (data.hasKey("CircuitInventory")) {
             circuitInventory.deserializeNBT(data.getCompoundTag("CircuitInventory"));
+        }
+        // 0.1.49 起电路槽 0 改成虚拟电路，底层槽 0 不再显示。
+        // 旧存档若在槽 0 放过实体电路，这里迁移到槽 1，避免物品变成"隐形物品"。
+        net.minecraft.item.ItemStack legacyCircuit = circuitInventory.getStackInSlot(0);
+        if (!legacyCircuit.isEmpty() && circuitInventory.getStackInSlot(1).isEmpty()) {
+            circuitInventory.setStackInSlot(1, legacyCircuit);
+            circuitInventory.setStackInSlot(0, net.minecraft.item.ItemStack.EMPTY);
         }
         if (data.hasKey("GhostCircuit")) {
             ghostCircuit.read(data.getCompoundTag("GhostCircuit"));

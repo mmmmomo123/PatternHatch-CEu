@@ -41,15 +41,19 @@ public class PatternSlotWidget extends SlotWidget {
     @Override
     public void drawInBackground(int mouseX, int mouseY, float partialTicks, IRenderContext renderContext) {
         super.drawInBackground(mouseX, mouseY, partialTicks, renderContext);
-        if (slotState == null || !slotState.isActive(slotIndex)) {
-            return;
-        }
         Position pos = getPosition();
         Size size = getSize();
         int x = pos.x;
         int y = pos.y;
         int x2 = pos.x + size.width;
         int y2 = pos.y + size.height;
+        // 空槽压暗：槽位底图是装饰性图标，不压暗会看起来像每个槽都放了样板
+        if (slotReference == null || slotReference.getStack().isEmpty()) {
+            net.minecraft.client.gui.Gui.drawRect(x + 1, y + 1, x2 - 1, y2 - 1, 0x99000000);
+        }
+        if (slotState == null || !slotState.isActive(slotIndex)) {
+            return;
+        }
         // 1px 金色边框，表示这是当前正在执行的样板槽
         net.minecraft.client.gui.Gui.drawRect(x, y - 1, x2, y, ACTIVE_COLOR);
         net.minecraft.client.gui.Gui.drawRect(x, y2, x2, y2 + 1, ACTIVE_COLOR);

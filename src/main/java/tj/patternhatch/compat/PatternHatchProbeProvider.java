@@ -47,7 +47,7 @@ public class PatternHatchProbeProvider implements IProbeInfoProvider {
         if (active >= 0) {
             probeInfo.text(I18n.format("patternhatch.gui.status.running", String.valueOf(active + 1)));
         } else if (cached > 0) {
-            probeInfo.text(I18n.format("patternhatch.top.stalled"));
+            probeInfo.text(I18n.format("patternhatch.gui.status.idleCached", String.valueOf(cached)));
         } else {
             probeInfo.text(I18n.format("patternhatch.gui.status.idle"));
         }

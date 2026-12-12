@@ -1,5 +1,34 @@
 # 更新日志
 
+## [0.1.53] - 2026-12-12
+
+### 内存泄漏修复
+- ``ACTIVE`` / ``PROGRESS`` / ``IDLE_TICKS`` / ``HOLD_TICKS`` / ``TJ_STATE`` 都是静态
+  ``IdentityHashMap``，键为多方块 controller。机器被拆后 ``update()`` 不再被调用，
+  条目永久残留并强引用整个 TileEntity，反复装修会持续泄漏。
+- 新增 ``PatternMachineLogic.forget(controller)``，并在
+  ``MixinMultiblockControllerBase#invalidateStructure`` 上注入清理；
+  另加每 200 tick 的惰性清扫（``sweepDead``，按 ``isValid()`` 判定）作为兜底。
+
+### 性能：样板仓列表缓存
+- ``onTick`` 会对**每一台多方块**（不只是装了样板仓的）每 tick 遍历 ``getMultiblockParts()``
+  并新建 ArrayList。新增 ``HATCH_CACHE`` + TTL：有仓 20 tick 刷新一次，
+  无仓 40 tick 刷新一次；未成型的机器直接短路。
+- 结果：大型工厂里每秒的临时对象分配大幅下降。
+
+### 修复：电路槽 0 变「隐形槽」
+- 0.1.49 把电路槽 0 改成虚拟电路后，底层 ``circuitInventory`` 仍是 2 槽，槽 0 仍写 NBT、
+  仍进掉落列表，但 GUI 看不到。旧存档里槽 0 的电路会变成看不见的物品。
+- ``readFromNBT`` 时自动把槽 0 迁移到槽 1（槽 1 为空时）。
+
+### 界面打磨
+- 空样板槽压暗（``0x99000000`` 覆盖层），避免装饰图标看起来像每个槽都放了样板
+- 3 个流体催化剂罐补一圈 ``0xFF5C6074`` 边框，和槽位/按钮统一风格
+- 状态面板「等待材料」改为「待机（N 个槽有缓存）」——输出满 / 缺电 / 红石停用
+  也属于待机，原来的措辞会误报；探针信息同步调整
+
+### 配置
+- ``cache.busyThreshold`` 默认值由 ``2147483647``（等于关闭）改为 ``65536``，并补全说明
 ## [0.1.52] - 2026-12-12
 
 ### 修复：配方跑完后槽位仍显示「运行中」

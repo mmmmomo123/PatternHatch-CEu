@@ -15,5 +15,11 @@ public abstract class MixinMultiblockControllerBase {
     private void patternhatch$onControllerTick(CallbackInfo ci) {
         PatternMachineLogic.onTick((MultiblockControllerBase) (Object) this);
     }
+
+    /** 结构失效时立刻清掉静态状态表，避免拆除机器后条目残留。 */
+    @Inject(method = "invalidateStructure", at = @At("HEAD"))
+    private void patternhatch$onInvalidateStructure(CallbackInfo ci) {
+        PatternMachineLogic.forget((MultiblockControllerBase) (Object) this);
+    }
 }
 

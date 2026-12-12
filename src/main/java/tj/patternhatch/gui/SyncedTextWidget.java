@@ -157,6 +157,9 @@ public class SyncedTextWidget extends Widget {
             if ("IDLE".equals(parts[1])) {
                 return I18n.format("patternhatch.gui.status.idle");
             }
+            if ("IDLE_HAS".equals(parts[1]) && parts.length >= 3) {
+                return I18n.format("patternhatch.gui.status.idleCached", parts[2]);
+            }
             if ("CACHED".equals(parts[1]) && parts.length >= 3) {
                 return I18n.format("patternhatch.gui.status.cached", parts[2]);
             }

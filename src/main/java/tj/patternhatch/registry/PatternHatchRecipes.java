@@ -61,10 +61,11 @@ public final class PatternHatchRecipes {
                 Integer.MAX_VALUE,
                 "Per-pattern-slot item cache cap: AE stops pushing when the cache reaches this, "
                         + "preventing cache pileup / over-production");
-        MetaTileEntityPatternHatch.BUSY_THRESHOLD = config.getInt("busyThreshold", "cache", Integer.MAX_VALUE, 9,
+        MetaTileEntityPatternHatch.BUSY_THRESHOLD = config.getInt("busyThreshold", "cache", 65536, 9,
                 Integer.MAX_VALUE,
-                "When one pattern slot's cache reaches this, isBusy() reports busy so the AE crafting CPU "
-                        + "pauses pushing until the machine processes a batch (default one 48x batch = 432)");
+                "When one pattern slot's cache reaches this many items, isBusy() reports busy so the AE "
+                        + "crafting CPU pauses pushing until the machine processes a batch. "
+                        + "Default 65536; set to 2147483647 to disable flow control entirely.");
         String inputBusOverride = config.getString("hvInputBusItem", "recipe", "",
                 "Override HV input bus item (modid:item:meta@count), empty = default");
         String inputHatchOverride = config.getString("hvInputHatchItem", "recipe", "",
