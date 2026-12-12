@@ -1,5 +1,15 @@
 # 更新日志
 
+## [0.1.49] - 2026-12-12
+
+### 恢复虚拟电路槽
+- 电路槽 0 从「实体槽位」改回**虚拟电路**，接回官方 GTCEu 的
+  `GhostCircuitItemStackHandler` + `GhostCircuitSlotWidget`，点击 / 滚轮直接调电路配置，无需放置物品
+- 新增 `circuitView`（`IItemHandler` 组合视图）：0 号槽映射虚拟电路、1 号槽映射实体电路，
+  `PatternMachineLogic` 的配方匹配视图自动包含虚拟电路
+- NBT 新增 `GhostCircuit` 字段（旧存档的 `CircuitInventory` 仍然兼容读取）
+- 方块被破坏时虚拟电路也会作为物品掉落
+
 ## [0.1.48] - 2026-12-12
 
 ### 新增兼容

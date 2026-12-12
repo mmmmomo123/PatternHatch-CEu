@@ -8,7 +8,7 @@
 “样板仓”：把样板直接塞进仓室，仓室直连 ME 网络，每个样板槽独立隔离缓存（物品 + 流体），
 多方块机器自动按样板执行配方，不再需要每台机器额外挂一个 ME 接口。
 
-> 当前版本：**v0.1.48**（2026-12-12）
+> 当前版本：**v0.1.49**（2026-12-12）
 
 ## 功能
 
@@ -37,7 +37,7 @@
 | 配方查找 | `RecipeMap.searchRecipe(...)` | `RecipeMap.findRecipe(voltage, inv, tank)` |
 | 配方缓存清理 | `workable.previousRecipe.clear()` | `PatternHatchReflect.clearPreviousRecipe()`（反射，兼容两种 `previousRecipe` 形态） |
 | 机器注册 | `GregTechAPI.registerMetaTileEntity(int, mte)` | `GregTechAPI.MTE_REGISTRY.register(id, rl, mte)` |
-| 电路槽 0 | `GhostCircuitWidget`（虚拟电路） | 实体槽位，需手动放编程电路 |
+| 电路槽 0 | `GhostCircuitWidget`（虚拟电路） | `GhostCircuitSlotWidget` + `GhostCircuitItemStackHandler`（同为虚拟电路，点击/滚轮调配置） |
 | TJ 平行机 | 支持 28 台 | 不适用 |
 
 ## 稳定性 / 防护
@@ -86,7 +86,6 @@ gradle build --offline -PmodsDir="D:/你的路径/nomi-ceu-1.7.7-client/minecraf
 
 ## 已知边界
 
-- 电路槽 0 为实体槽位（虚拟电路尚未接回官方 `GhostCircuitSlotWidget`）
 - GUI 背景使用 `GuiTextures.BACKGROUND`，280×236 尺寸下会被拉伸
 - 方块被破坏时样板、催化剂、电路与缓存物品全部掉落
 - 无活动样板槽时机器回退普通输入，手动合成照常

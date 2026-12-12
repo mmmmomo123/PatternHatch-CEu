@@ -40,6 +40,7 @@ import com.glodblock.github.util.FluidPatternDetails;
 import com.google.common.collect.ImmutableSet;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.capability.impl.GhostCircuitItemStackHandler;
 import gregtech.api.gui.GuiTextures;
 import gregtech.api.gui.ModularUI;
 import gregtech.api.gui.widgets.ClickButtonWidget;
@@ -136,7 +137,37 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
     };
     private final PatternSlotEntry[] patternSlots = new PatternSlotEntry[PATTERN_SLOTS];
     private final ItemStackHandler catalystInventory = new ItemStackHandler(CATALYST_SLOTS);
+    /** 电路槽 0：虚拟电路（官方幽灵电路处理器，1 槽，不需要放实体物品）。 */
+    private final GhostCircuitItemStackHandler ghostCircuit = new GhostCircuitItemStackHandler(this);
+    /** 电路槽 1：实体电路（可选，手动放置）。 */
     private final ItemStackHandler circuitInventory = new ItemStackHandler(CIRCUIT_SLOTS);
+    /** 对外暴露的电路视图：0 号槽映射虚拟电路，1 号槽映射实体电路。 */
+    private final IItemHandler circuitView = new IItemHandler() {
+        @Override
+        public int getSlots() {
+            return CIRCUIT_SLOTS;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return slot == 0 ? ghostCircuit.getStackInSlot(0) : circuitInventory.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return slot == 0 ? stack : circuitInventory.insertItem(slot, stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return slot == 0 ? ItemStack.EMPTY : circuitInventory.extractItem(slot, amount, simulate);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return circuitInventory.getSlotLimit(slot);
+        }
+    };
     /** 共享流体催化剂罐：配方中"不消耗"的流体催化剂（如模具液、催化剂液），灌一次永久生效。 */
     private final FluidTank[] fluidCatalystTanks = new FluidTank[FLUID_CATALYST_TANKS];
     /**
@@ -267,7 +298,7 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
 
     @Override
     public IItemHandler getCircuitInventory() {
-        return circuitInventory;
+        return circuitView;
     }
 
     // ---------- Multiblock abilities ----------
@@ -672,8 +703,8 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         builder.widget(new tj.patternhatch.gui.ShadowLabelWidget(8, 122, "container.patternhatch.circuit", 0xFFFFFFFF));
         // 电路槽 0：编程电路（官方 GTCEu 的 GhostCircuitSlotWidget 需要 GhostCircuitItemStackHandler，
         // 移植版暂时改为实体槽位，手动放入编程电路即可）
-        gregtech.api.gui.widgets.SlotWidget circuitSlot0 =
-                new gregtech.api.gui.widgets.SlotWidget(circuitInventory, 0, 8, 132, true, true);
+        gregtech.api.gui.widgets.GhostCircuitSlotWidget circuitSlot0 =
+                new gregtech.api.gui.widgets.GhostCircuitSlotWidget(ghostCircuit, 0, 8, 132);
         circuitSlot0.setBackgroundTexture(GuiTextures.SLOT);
         builder.widget(circuitSlot0);        // 电路槽 1：实体电路（可选，放物品时同样参与匹配）
         gregtech.api.gui.widgets.SlotWidget circuitSlot1 =
@@ -881,6 +912,9 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         data.setTag("PatternInventory", patternInventory.serializeNBT());
         data.setTag("CatalystInventory", catalystInventory.serializeNBT());
         data.setTag("CircuitInventory", circuitInventory.serializeNBT());
+        NBTTagCompound ghostCircuitTag = new NBTTagCompound();
+        ghostCircuit.write(ghostCircuitTag);
+        data.setTag("GhostCircuit", ghostCircuitTag);
         NBTTagCompound slotsTag = new NBTTagCompound();
         for (PatternSlotEntry entry : patternSlots) {
             slotsTag.setTag("Slot_" + entry.getSlotIndex(), entry.writeToNBT(new NBTTagCompound()));
@@ -905,6 +939,9 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         }
         if (data.hasKey("CircuitInventory")) {
             circuitInventory.deserializeNBT(data.getCompoundTag("CircuitInventory"));
+        }
+        if (data.hasKey("GhostCircuit")) {
+            ghostCircuit.read(data.getCompoundTag("GhostCircuit"));
         }
         if (data.hasKey("PatternSlots")) {
             NBTTagCompound slotsTag = data.getCompoundTag("PatternSlots");
@@ -935,6 +972,7 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         for (int i = 0; i < circuitInventory.getSlots(); i++) {
             addDrops(drops, circuitInventory.getStackInSlot(i));
         }
+        addDrops(drops, ghostCircuit.getStackInSlot(0));
         for (PatternSlotEntry entry : patternSlots) {
             for (int i = 0; i < entry.getItemCache().getSlots(); i++) {
                 addDrops(drops, entry.getItemCache().getStackInSlot(i));
