@@ -1,5 +1,13 @@
 # 更新日志
 
+## [0.1.55] - 2026-12-12
+
+### 修复：客户端线程读取静态状态表的并发风险
+- ``getActiveSlotIndex`` / ``countCachedSlots`` 会被 The One Probe 的悬停信息在**客户端线程**调用，
+  而 ``ACTIVE`` 是服务端线程写入的 ``IdentityHashMap``。单人游戏里两者共享同一进程，
+  遍历时撞上写入会抛 ``ConcurrentModificationException``，异常冒到渲染线程就是崩溃画面。
+- 两个查询方法改为抛异常时返回安全默认值（-1 / 0），探针的 ``addProbeInfo`` 整体加 try/catch。
+  纯显示用途，出错时最多不显示状态，绝不崩渲染。
 ## [0.1.54] - 2026-12-12
 
 ### 严重修复：悬停虚拟电路槽直接崩溃

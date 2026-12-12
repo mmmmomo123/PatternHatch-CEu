@@ -633,11 +633,18 @@ public final class PatternMachineLogic {
         if (hatch == null) {
             return -1;
         }
-        for (Map.Entry<MultiblockControllerBase, ActiveSlot> entry : ACTIVE.entrySet()) {
-            ActiveSlot slot = entry.getValue();
-            if (slot.hatch == hatch && isControllerRunning(entry.getKey())) {
-                return slot.slotIndex;
+        // 这个方法也会被客户端线程调用（The One Probe 的悬停信息）。
+        // 单人游戏里客户端与服务端共享静态表，遍历时可能撞上服务端写入 -> CME。
+        // 显示用途，出错时返回 -1 即可，绝不能让异常冒到渲染线程。
+        try {
+            for (Map.Entry<MultiblockControllerBase, ActiveSlot> entry : ACTIVE.entrySet()) {
+                ActiveSlot slot = entry.getValue();
+                if (slot.hatch == hatch && isControllerRunning(entry.getKey())) {
+                    return slot.slotIndex;
+                }
             }
+        } catch (Throwable ignored) {
+            return -1;
         }
         return -1;
     }
@@ -681,13 +688,17 @@ public final class PatternMachineLogic {
         if (hatch == null) {
             return 0;
         }
-        int count = 0;
-        for (PatternSlotEntry entry : hatch.getPatternSlots()) {
-            if (!isSlotEmpty(hatch, entry.getSlotIndex())) {
-                count++;
+        try {
+            int count = 0;
+            for (PatternSlotEntry entry : hatch.getPatternSlots()) {
+                if (!isSlotEmpty(hatch, entry.getSlotIndex())) {
+                    count++;
+                }
             }
+            return count;
+        } catch (Throwable ignored) {
+            return 0;
         }
-        return count;
     }
     private static IItemHandlerModifiable buildItemView(IPatternHatch hatch, int slotIndex) {
         List<IItemHandler> handlers = new ArrayList<>();
