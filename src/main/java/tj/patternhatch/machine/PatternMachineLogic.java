@@ -84,6 +84,11 @@ public final class PatternMachineLogic {
     private static final int HATCH_CACHE_TICKS_EMPTY = 40;
     /** 周期性清理已失效机器（被拆掉后不会再收到 onTick）。 */
     private static int sweepCounter = 0;
+    /** 有料但机器没启动的持续 tick 数，超阈值就强制重搜配方。 */
+    private static final Map<MultiblockControllerBase, Integer> STUCK_TICKS = new IdentityHashMap<>();
+    private static final int STUCK_RECHECK_TICKS = 40;
+    private static final int STUCK_RECHECK_LIMIT = 5;
+    private static final Map<MultiblockControllerBase, Integer> STUCK_RECHECK_COUNT = new IdentityHashMap<>();
 
     private PatternMachineLogic() {
     }
@@ -117,6 +122,8 @@ public final class PatternMachineLogic {
         IDLE_TICKS.remove(controller);
         HOLD_TICKS.remove(controller);
         TJ_STATE.remove(controller);
+        STUCK_TICKS.remove(controller);
+        STUCK_RECHECK_COUNT.remove(controller);
         HATCH_CACHE.remove(controller);
         HATCH_CACHE_TTL.remove(controller);
     }
@@ -132,6 +139,8 @@ public final class PatternMachineLogic {
         sweepDead(IDLE_TICKS);
         sweepDead(HOLD_TICKS);
         sweepDead(TJ_STATE);
+        sweepDead(STUCK_TICKS);
+        sweepDead(STUCK_RECHECK_COUNT);
         sweepDead(HATCH_CACHE);
         sweepDead(HATCH_CACHE_TTL);
     }
@@ -213,6 +222,31 @@ public final class PatternMachineLogic {
                         voltage,
                         buildItemView(selected.hatch, selected.slotIndex),
                         buildFluidView(selected.hatch, selected.slotIndex));
+                // 兜底：我们这边能找到配方，但机器连续 2 秒都没启动，说明 GT 内部
+                // 的 previousRecipe / 搜索状态卡住了（活动槽不变就永远不会重试）。
+                // 表现为「材料齐全但机器不转，重启游戏才好」——这里周期性强制重搜一次。
+                if (found != null && !workable.isActive() && workable.isWorkingEnabled()) {
+                    int stuck = STUCK_TICKS.getOrDefault(controller, 0) + 1;
+                    STUCK_TICKS.put(controller, stuck);
+                    if (stuck >= STUCK_RECHECK_TICKS) {
+                        STUCK_TICKS.put(controller, 0);
+                        int times = STUCK_RECHECK_COUNT.getOrDefault(controller, 0) + 1;
+                        STUCK_RECHECK_COUNT.put(controller, times);
+                        try {
+                            PatternHatchReflect.clearPreviousRecipe(workable);
+                            workable.forceRecipeRecheck();
+                        } catch (Throwable ignored) {
+                        }
+                        if (times <= STUCK_RECHECK_LIMIT) {
+                            PatternHatchDebug.log("[PatternHatch] M3 stuck, force recipe recheck #" + times
+                                    + " slot=" + selected.slotIndex + " machine="
+                                    + controller.getClass().getSimpleName());
+                        }
+                    }
+                } else {
+                    STUCK_TICKS.put(controller, 0);
+                    STUCK_RECHECK_COUNT.put(controller, 0);
+                }
                 // 诊断日志每 20 tick 打一次，避免每 tick 刷屏
                 if (rc.getOffsetTimer() % 20 == 0) {
                     PatternHatchDebug.log("[PatternHatch] M3 select slot=" + selected.slotIndex
