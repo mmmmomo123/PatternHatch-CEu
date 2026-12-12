@@ -1,5 +1,16 @@
 # 更新日志
 
+## [0.1.51] - 2026-12-12
+
+### 严重修复：启动崩溃
+- **删除 ``MixinMultiblockRecipeLogicDebug``**。它的注入目标 ``setupAndConsumeRecipeInputs``
+  在官方 GTCEu 里声明于 ``AbstractRecipeLogic``，不在 ``MultiblockRecipeLogic``（TJ 分支才在后者）。
+  目标方法找不到 + ``defaultRequire: 1`` ⇒ ``MixinApplyError`` ⇒
+  ``MultiblockRecipeLogic`` 整类加载失败 ⇒ GT preInit 直接崩。
+  该 mixin 只做调试日志，删除后不影响任何功能。
+- 顺带核对了其余全部 mixin 的注入目标，均在官方 2.8.10 中存在：
+  ``MultiblockControllerBase#update``、``MultiblockRecipeLogic#getInputInventory/getInputTank``、
+  ``RecipeMapMultiblockController#checkRecipe/getInputInventory/getInputFluidInventory``
 ## [0.1.50] - 2026-12-12
 
 ### 界面重做

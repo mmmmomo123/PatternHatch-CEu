@@ -8,8 +8,7 @@
     "MixinMultiblockControllerBase",
     "MixinRecipeMapMultiblockController",
     "MixinWorkableTieredMetaTileEntity",
-    "MixinMultiblockRecipeLogicInput",
-    "MixinMultiblockRecipeLogicDebug"
+    "MixinMultiblockRecipeLogicInput"
   ],
   "injectors": {
     "defaultRequire": 1
