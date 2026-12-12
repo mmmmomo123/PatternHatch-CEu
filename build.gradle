@@ -10,7 +10,7 @@ buildscript {
 
 apply plugin: "net.minecraftforge.gradle"
 
-version = "0.1.57"
+version = "0.1.58"
 group = "tj.patternhatch"
 archivesBaseName = "patternhatch"
 

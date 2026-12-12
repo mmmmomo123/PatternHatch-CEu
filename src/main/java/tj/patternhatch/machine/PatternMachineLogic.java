@@ -213,18 +213,28 @@ public final class PatternMachineLogic {
                         voltage,
                         buildItemView(selected.hatch, selected.slotIndex),
                         buildFluidView(selected.hatch, selected.slotIndex));
-                PatternHatchDebug.log("[PatternHatch] M3 select slot=" + selected.slotIndex
-                        + " recipe=" + (found != null ? found.getOutputs() : "null")
-                        + " circuit=" + selected.hatch.getCircuitInventory().getStackInSlot(0)
-                        + " energy=" + (rc.getEnergyContainer() != null
-                        ? rc.getEnergyContainer().getEnergyStored() : -1)
-                        + " machine=" + controller.getClass().getSimpleName()
-                        + " workable=" + workable.getClass().getSimpleName()
-                        + " formed=" + rc.isStructureFormed()
-                        + " wEnabled=" + workable.isWorkingEnabled()
-                        + " active=" + workable.isActive()
-                        + " progress=" + workable.getProgress()
-                        + " maxProgress=" + workable.getMaxProgress());
+                // 诊断日志每 20 tick 打一次，避免每 tick 刷屏
+                if (rc.getOffsetTimer() % 20 == 0) {
+                    PatternHatchDebug.log("[PatternHatch] M3 select slot=" + selected.slotIndex
+                            + " recipe=" + (found != null ? found.getOutputs() : "null")
+                            + " circuit=" + selected.hatch.getCircuitInventory().getStackInSlot(0)
+                            + " energy=" + (rc.getEnergyContainer() != null
+                            ? rc.getEnergyContainer().getEnergyStored() : -1)
+                            + " machine=" + controller.getClass().getSimpleName()
+                            + " workable=" + workable.getClass().getSimpleName()
+                            + " formed=" + rc.isStructureFormed()
+                            + " wEnabled=" + workable.isWorkingEnabled()
+                            + " active=" + workable.isActive()
+                            + " progress=" + workable.getProgress()
+                            + " maxProgress=" + workable.getMaxProgress());
+                    if (found != null) {
+                        PatternHatchDebug.log("[PatternHatch] M3 dump"
+                                + " items=" + describeItems(selected.hatch, selected.slotIndex)
+                                + " fluids=" + describeFluids(selected.hatch, selected.slotIndex)
+                                + " minTank=" + minTank
+                                + " outFluids=" + describeTanks(rc.getOutputFluidInventory()));
+                    }
+                }
             } catch (Exception ignored) {
                 PatternHatchDebug.log("[PatternHatch] M3 select slot=" + selected.slotIndex);
             }
@@ -703,6 +713,66 @@ public final class PatternMachineLogic {
             return 0;
         }
     }
+    // ---------- 诊断辅助：把机器实际看到的输入/输出内容打出来 ----------
+
+    private static String describeItems(IPatternHatch hatch, int slotIndex) {
+        try {
+            StringBuilder sb = new StringBuilder("[");
+            IItemHandlerModifiable view = buildItemView(hatch, slotIndex);
+            for (int i = 0; i < view.getSlots(); i++) {
+                net.minecraft.item.ItemStack stack = view.getStackInSlot(i);
+                if (!stack.isEmpty()) {
+                    sb.append(stack.getItem().getRegistryName()).append("@").append(stack.getItemDamage())
+                            .append("x").append(stack.getCount()).append(" ");
+                }
+            }
+            return sb.append("]").toString();
+        } catch (Throwable t) {
+            return "[err]";
+        }
+    }
+
+    private static String describeFluids(IPatternHatch hatch, int slotIndex) {
+        try {
+            return describeTanks(buildFluidView(hatch, slotIndex), false);
+        } catch (Throwable t) {
+            return "[err]";
+        }
+    }
+
+    private static String describeTanks(IMultipleTankHandler handler) {
+        return describeTanks(handler, true);
+    }
+
+    private static String describeTanks(IMultipleTankHandler handler, boolean withCapacity) {
+        try {
+            if (handler == null) {
+                return "[null]";
+            }
+            int count = handler.getTanks();
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < count; i++) {
+                IFluidTank tank = handler.getTankAt(i);
+                if (tank == null) {
+                    continue;
+                }
+                if (tank.getFluid() != null && tank.getFluidAmount() > 0) {
+                    sb.append(tank.getFluid().getFluid().getName())
+                            .append("x").append(tank.getFluidAmount());
+                } else {
+                    sb.append("empty");
+                }
+                if (withCapacity) {
+                    sb.append("/").append(tank.getCapacity());
+                }
+                sb.append(" ");
+            }
+            return sb.append("]").toString();
+        } catch (Throwable t) {
+            return "[err]";
+        }
+    }
+
     private static IItemHandlerModifiable buildItemView(IPatternHatch hatch, int slotIndex) {
         List<IItemHandler> handlers = new ArrayList<>();
         // 摊平成 ≤64 一叠的多槽视图，模拟普通输入总线（并行机对单槽大叠处理异常）
