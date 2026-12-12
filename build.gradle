@@ -1,0 +1,68 @@
+buildscript {
+    repositories {
+        maven { url = "https://maven.minecraftforge.net/" }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: "net.minecraftforge.gradle", name: "ForgeGradle", version: "3.0.197", changing: true
+    }
+}
+
+apply plugin: "net.minecraftforge.gradle"
+
+version = "0.1.48"
+group = "tj.patternhatch"
+archivesBaseName = "patternhatch"
+
+sourceCompatibility = targetCompatibility = "1.8"
+
+minecraft {
+    mappings channel: "snapshot", version: "20171003-1.12"
+}
+
+// 编译所依赖的「目标整合包 mods 目录」
+//   默认 Nomi-CEu；编 TJ 版时用： gradle build -PmodsDir="D:/aaa123/.../minecraft/mods"
+def modsDir = project.hasProperty("modsDir")
+        ? project.property("modsDir")
+        : "D:/aaa123/prism/instances/nomi-ceu-1.7.7-client/minecraft/mods"
+
+if (!file(modsDir).isDirectory()) {
+    throw new GradleException("modsDir 不存在: ${modsDir}")
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:1.12.2-14.23.5.2860:userdev3"
+
+    // 用通配名匹配，Nomi-CEu 与 TJ 两边的 jar 命名都能命中
+    compileOnly fileTree(dir: modsDir, includes: [
+            "gregtech*.jar",
+            "gregtech_tj_fork*.jar",
+            "gregicality*.jar",
+            "Gregicality*.jar",
+            "ae2-uel*.jar",
+            "ae2fc*.jar",
+            "nae2*.jar",
+            "groovyscript*.jar",
+            "!mixinbooter*.jar",
+            "CodeChickenLib*.jar"
+    ])
+
+    compileOnly "com.google.code.findbugs:jsr305:3.0.2"
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = "UTF-8"
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mcversion", "1.12.2"
+
+    from(sourceSets.main.resources.srcDirs) {
+        include "mcmod.info"
+        expand "version": project.version, "mcversion": "1.12.2"
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude "mcmod.info"
+    }
+}

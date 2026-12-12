@@ -1,0 +1,17 @@
+[
+  {
+    "modid": "patternhatch",
+    "name": "Pattern Hatch",
+    "description": "Pattern-driven input hatch for GTCEu multiblocks: per-slot isolated item/fluid caches, direct AE2 pattern integration. Supports official GTCEu 2.8.x (Nomifactory CEu 1.7.7) and the TJ GTCEu fork.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://github.com/mmmmomo123/PatternHatch",
+    "authors": ["TJ player + Codex"],
+    "credits": "Textures may be reused from GTNH (GT5-Unofficial, LGPL-3.0).",
+    "dependencies": [
+      "required-after:gregtech",
+      "required-after:appliedenergistics2",
+      "required-after:mixinbooter"
+    ]
+  }
+]

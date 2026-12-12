@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.7.11",
+  "package": "tj.patternhatch.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "MixinMetaTileEntityHolder",
+    "MixinMultiblockControllerBase",
+    "MixinRecipeMapMultiblockController",
+    "MixinWorkableTieredMetaTileEntity",
+    "MixinMultiblockRecipeLogicInput",
+    "MixinMultiblockRecipeLogicDebug"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
