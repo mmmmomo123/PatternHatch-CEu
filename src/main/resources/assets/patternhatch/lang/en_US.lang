@@ -31,3 +31,4 @@ patternhatch.gui.status.stall=Waiting for input (%s slots cached)
 patternhatch.gui.status.empty=No pattern cached
 patternhatch.top.stalled=Waiting for materials
 patternhatch.gui.status.idleCached=Idle (%s slots cached)
+patternhatch.gui.circuit.tooltip=Click or scroll to change the circuit configuration

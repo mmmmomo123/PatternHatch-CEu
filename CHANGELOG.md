@@ -1,5 +1,24 @@
 # 更新日志
 
+## [0.1.54] - 2026-12-12
+
+### 严重修复：悬停虚拟电路槽直接崩溃
+崩溃链：
+``````
+Rendering screen
+  -> NullPointerException at Matcher.getTextLength
+  -> String.format(null)
+  -> LocalizationUtils.format / formatLines
+  -> GhostCircuitSlotWidget.drawInForeground(GhostCircuitSlotWidget.java:35)
+``````
+
+原因：GT 的 ``GhostCircuitSlotWidget.drawInForeground`` 在鼠标悬停时**无条件**调用
+``LocalizationUtils.formatLines(tooltipText, tooltipArgs)``，没有判空。我们创建控件时
+没有调用 ``setTooltipText``，于是 ``tooltipText == null`` → ``I18n.format(null)`` 返回 null
+→ ``String.format(null, args)`` 抛 NPE。（父类 ``SlotWidget.drawInForeground`` 是判空的，
+所以普通槽位不会崩，只有这个子类会。）
+
+修复：创建时显式 ``setTooltipText("patternhatch.gui.circuit.tooltip")``，并补充中英文文案。
 ## [0.1.53] - 2026-12-12
 
 ### 内存泄漏修复

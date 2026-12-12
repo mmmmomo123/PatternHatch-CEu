@@ -711,8 +711,12 @@ public class MetaTileEntityPatternHatch extends MetaTileEntityMultiblockPart
         builder.widget(new tj.patternhatch.gui.ShadowLabelWidget(8, 122, "container.patternhatch.circuit", 0xFFFFFFFF));
         // 电路槽 0：编程电路（官方 GTCEu 的 GhostCircuitSlotWidget 需要 GhostCircuitItemStackHandler，
         // 移植版暂时改为实体槽位，手动放入编程电路即可）
-        gregtech.api.gui.widgets.GhostCircuitSlotWidget circuitSlot0 =
-                new gregtech.api.gui.widgets.GhostCircuitSlotWidget(ghostCircuit, 0, 8, 132);
+        // 注意：GT 的 GhostCircuitSlotWidget.drawInForeground 会在悬停时无条件调用
+        // LocalizationUtils.formatLines(tooltipText, ...)，tooltipText 为 null 时
+        // String.format(null) 会直接抛 NPE。必须显式设置 tooltipText。
+        gregtech.api.gui.widgets.SlotWidget circuitSlot0 =
+                new gregtech.api.gui.widgets.GhostCircuitSlotWidget(ghostCircuit, 0, 8, 132)
+                        .setTooltipText("patternhatch.gui.circuit.tooltip");
         circuitSlot0.setBackgroundTexture(GuiTextures.SLOT);
         builder.widget(circuitSlot0);        // 电路槽 1：实体电路（可选，放物品时同样参与匹配）
         gregtech.api.gui.widgets.SlotWidget circuitSlot1 =
